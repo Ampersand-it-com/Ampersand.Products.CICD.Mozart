@@ -1,0 +1,12 @@
+<Project>
+  <!-- Copied into a product's lib/ by every build of Ampersand.General (see Ampersand.General.csproj, PushToProducts).
+       A product imports lib/Ampersand.General.props at the end of its csproj: the dll next to this file plus General's packages.
+       Do not edit the copy in a product: edit Ampersand.OneRing/Ampersand.General/build/ and rebuild General. -->
+  <ItemGroup>
+    <Reference Include="Ampersand.General">
+      <HintPath>$(MSBuildThisFileDirectory)Ampersand.General.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Ampersand.General.Packages.props" />
+</Project>

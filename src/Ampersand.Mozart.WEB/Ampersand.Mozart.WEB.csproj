@@ -11,5 +11,6 @@
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.11" />
   </ItemGroup>
-
+  <!-- Ampersand.General: dll + its packages, pushed into lib/ by every build of General. -->
+  <Import Project="..\..\lib\Ampersand.General.props" />
 </Project>

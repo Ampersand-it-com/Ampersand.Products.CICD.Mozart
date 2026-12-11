@@ -1,3 +1,4 @@
+using Ampersand.General.Metrics;
 using Ampersand.Mozart.WEB.Components;
 using Ampersand.Mozart.WEB.Services;
 using Ampersand.Mozart.WEB.Services.Logging;
@@ -43,7 +44,9 @@ builder.Services.AddHttpClient("health", (provider, client) =>
     ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
 });
 
+builder.Services.AddAmpersandMetrics("mozart"); // TER-1741: process metrics for the Ampersand monitor
 var app = builder.Build();
+app.UseAmpersandMetrics(); // TER-1741: guarded "/metrics", before authentication and redirects
 
 AppDomain.CurrentDomain.UnhandledException += (_, e) =>
 {

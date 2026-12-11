@@ -1,0 +1,19 @@
+<Project>
+  <!-- The runtime packages of Ampersand.General: one list for General itself and for every product that gets
+       General as a dll in its lib/ (a dll reference brings no packages, and ASP.NET scans General's types at startup).
+       Each entry is skipped when the importing project already references that package itself. -->
+  <ItemGroup>
+    <PackageReference Include="libphonenumber-csharp" Version="8.13.55" Condition="'@(PackageReference->WithMetadataValue('Identity','libphonenumber-csharp'))' == ''" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.2" Condition="'@(PackageReference->WithMetadataValue('Identity','Microsoft.AspNetCore.Authentication.JwtBearer'))' == ''" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="9.0.2" Condition="'@(PackageReference->WithMetadataValue('Identity','Microsoft.AspNetCore.Mvc.NewtonsoftJson'))' == ''" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.2" Condition="'@(PackageReference->WithMetadataValue('Identity','Microsoft.AspNetCore.OpenApi'))' == ''" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson" Version="9.0.6" Condition="'@(PackageReference->WithMetadataValue('Identity','Microsoft.AspNetCore.SignalR.Protocols.NewtonsoftJson'))' == ''" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.2" Condition="'@(PackageReference->WithMetadataValue('Identity','Microsoft.EntityFrameworkCore'))' == ''" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.2" Condition="'@(PackageReference->WithMetadataValue('Identity','Microsoft.EntityFrameworkCore.SqlServer'))' == ''" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.6.0" Condition="'@(PackageReference->WithMetadataValue('Identity','Microsoft.IdentityModel.Tokens'))' == ''" />
+    <PackageReference Include="MongoDB.Driver" Version="3.2.1" Condition="'@(PackageReference->WithMetadataValue('Identity','MongoDB.Driver'))' == ''" />
+    <PackageReference Include="Sieve" Version="3.0.0-beta0015" Condition="'@(PackageReference->WithMetadataValue('Identity','Sieve'))' == ''" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" Condition="'@(PackageReference->WithMetadataValue('Identity','Swashbuckle.AspNetCore'))' == ''" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.6.0" Condition="'@(PackageReference->WithMetadataValue('Identity','System.IdentityModel.Tokens.Jwt'))' == ''" />
+  </ItemGroup>
+</Project>

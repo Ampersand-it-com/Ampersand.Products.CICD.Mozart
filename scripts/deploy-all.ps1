@@ -1,4 +1,4 @@
-# Mozart-style Web Deploy for all Ampersand sites with *.pubxml profiles.
+﻿# Mozart-style Web Deploy for all Ampersand sites with *.pubxml profiles.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Security
 
@@ -101,6 +101,7 @@ function Invoke-MozartPublish {
 
 $root = 'C:\Users\PerviroKim\Documents\MEGA\Synced'
 $oneRing = Join-Path $root 'Ampersand.OneRing'
+$products = Join-Path $root 'Ampersand Products'
 
 # Order: Storage → Identity → OAuth clients
 $deploys = @(
@@ -109,17 +110,23 @@ $deploys = @(
     @{ Name = 'FamilyJourney'; Csproj = Join-Path $oneRing 'Ampersand.FamilyJourney\Ampersand.FamilyJourney.csproj'; Profile = 'familyjourney.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
     @{ Name = 'DiscordBot'; Csproj = Join-Path $oneRing 'Ampersand.DiscordBot\Ampersand.DiscordBot.csproj'; Profile = 'discord.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
     @{ Name = 'AI'; Csproj = Join-Path $oneRing 'Ampersand.AI.WEB\Ampersand.AI.WEB.csproj'; Profile = 'ai.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
-    @{ Name = 'BotManager'; Csproj = Join-Path $root 'Ampersand.Products.BotManager\Ampersand.BotManager.csproj'; Profile = 'tw.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $root 'Ampersand.Products.BotManager' },
-    @{ Name = 'EmailService'; Csproj = Join-Path $root 'Ampersand.Products.EmailService\OneRing.Ampersand.EmailService.csproj'; Profile = 'email.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $root 'Ampersand.Products.EmailService' },
-    @{ Name = 'Pegasus'; Csproj = Join-Path $root 'Ampersand.Products.Planner.Pegasus\src\Ampersand.Pegasus.WEB\Ampersand.Pegasus.WEB.csproj'; Profile = 'pegasus.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $root 'Ampersand.Products.Planner.Pegasus' },
+    @{ Name = 'BotManager'; Csproj = Join-Path $products 'Ampersand.Products.BotManager\Ampersand.BotManager.csproj'; Profile = 'tw.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.BotManager' },
+    @{ Name = 'EmailService'; Csproj = Join-Path $products 'Ampersand.Products.EmailService\OneRing.Ampersand.EmailService.csproj'; Profile = 'email.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.EmailService' },
+    @{ Name = 'Pegasus'; Csproj = Join-Path $products 'Ampersand.Products.Planner.Pegasus\src\Ampersand.Pegasus.WEB\Ampersand.Pegasus.WEB.csproj'; Profile = 'pegasus.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.Planner.Pegasus' },
     @{ Name = 'TerraRPG'; Csproj = Join-Path $oneRing 'Ampersand.TerraRPG.WEB\Ampersand.TerraRPG.csproj'; Profile = 'terra.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
-    @{ Name = 'DocumentationWizard'; Csproj = Join-Path $root 'Ampersand.Products.Documentation.Wizard\Ampersand.Products.Documentation.Wizard.csproj'; Profile = 'documentation.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $root 'Ampersand.Products.Documentation.Wizard' },
-    @{ Name = 'AmpersandIT'; Csproj = Join-Path $root 'Ampersand.Products.IT\Ampersand.IT.Mvc.csproj'; Profile = 'ampersand-it.com - Web Deploy'; WorkDir = Join-Path $root 'Ampersand.Products.IT' }
+    @{ Name = 'DocumentationWizard'; Csproj = Join-Path $products 'Ampersand.Products.Documentation.Wizard\Ampersand.Products.Documentation.Wizard.csproj'; Profile = 'documentation.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.Documentation.Wizard' },
+    @{ Name = 'AmpersandIT'; Csproj = Join-Path $products 'Ampersand.Products.IT\Ampersand.IT.Mvc.csproj'; Profile = 'ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.IT' }
 )
 
 $ok = 0
 $fail = 0
 $skipped = 0
+# deploy-one.ps1 dot-sources this file with -Name: deploy only that project, never the whole list.
+$only = Get-Variable -Name Name -Scope Script -ValueOnly -ErrorAction SilentlyContinue
+if ($only) {
+    $deploys = @($deploys | Where-Object { $_.Name -eq $only })
+    if ($deploys.Count -eq 0) { Write-Host "FAIL unknown project: $only" -ForegroundColor Red; exit 1 }
+}
 foreach ($d in $deploys) {
     $result = Invoke-MozartPublish @d
     if ($result) { $ok++ } elseif ($result -eq $false -and $?) { $fail++ } else { $skipped++ }
