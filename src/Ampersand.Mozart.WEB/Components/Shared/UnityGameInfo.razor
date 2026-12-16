@@ -1,0 +1,33 @@
+<div class="card">
+    <div class="card-head"><h3>Игра Unity</h3></div>
+    <dl class="kv">
+        <dt>Папка</dt><dd class="mono">@Project.ProjectPath</dd>
+        <dt>Unity</dt><dd>@(UnityProjectReader.ReadEditorVersion(Project.ProjectPath) ?? "—")</dd>
+        <dt>Пакет</dt><dd class="mono">@(UnityProjectReader.ReadPackage(Project.ProjectPath) ?? "—")</dd>
+        <dt>Версия</dt><dd>@(UnityProjectReader.ReadVersion(Project.ProjectPath) ?? "—")</dd>
+        <dt>Последняя отправка</dt><dd>@Formatters.Relative(Project.LastDeployUtc) @(Project.LastVersion is null ? "" : $"· {Project.LastVersion}")</dd>
+        <dt>Тестовый файл</dt><dd>@FileState(Project.Unity?.TestOutput)</dd>
+        <dt>Файл для магазина</dt><dd>@FileState(Project.Unity?.StoreOutput)</dd>
+        <dt>Ключ загрузки</dt><dd>@(File.Exists(Project.Unity?.KeyPath) ? "есть" : "нет")</dd>
+        <dt>Публичный релиз</dt><dd>@(Project.Unity?.KeyMayRelease == true ? "из панели" : "вручную в Play Console")</dd>
+    </dl>
+    @if (!string.IsNullOrWhiteSpace(Project.Unity?.PlayConsoleUrl))
+    {
+        <a class="btn btn-sm" href="@Project.Unity.PlayConsoleUrl" target="_blank" style="margin-top:12px">Открыть Play Console</a>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CicdProject Project { get; set; } = default!;
+
+    private string FileState(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return "не указан";
+        }
+
+        var file = new FileInfo(Path.Combine(Project.ProjectPath, path));
+        return file.Exists ? $"{path} · {Formatters.Bytes(file.Length)} · {Formatters.Relative(file.LastWriteTimeUtc)}" : $"{path} · ещё не собран";
+    }
+}

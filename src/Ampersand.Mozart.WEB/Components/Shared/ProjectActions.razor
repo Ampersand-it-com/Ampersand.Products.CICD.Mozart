@@ -5,56 +5,63 @@
 @inject NavigationManager Nav
 @implements IDisposable
 
-<div class="actions">
-    @if (_canRun)
-    {
-        @if (_runningRun is not null)
+@if (Project.Type == ProjectType.UnityGame)
+{
+    <UnityGameActions Project="Project" Busy="Busy" NavigateToJob="NavigateToJob" />
+}
+else
+{
+    <div class="actions">
+        @if (_canRun)
         {
-            <button class="btn btn-sm btn-danger" @onclick="StopRunAsync">Stop</button>
-            <a class="btn btn-sm btn-ghost" href="@($"/jobs/{_runningRun.Id}")">Console</a>
-        }
-        else
-        {
-            @if (_launchProfiles.Count > 1)
+            @if (_runningRun is not null)
             {
-                <select class="btn btn-sm" style="max-width:140px" @bind="_selectedLaunch" disabled="@Busy">
-                    @foreach (var profile in _launchProfiles)
+                <button class="btn btn-sm btn-danger" @onclick="StopRunAsync">Stop</button>
+                <a class="btn btn-sm btn-ghost" href="@($"/jobs/{_runningRun.Id}")">Console</a>
+            }
+            else
+            {
+                @if (_launchProfiles.Count > 1)
+                {
+                    <select class="btn btn-sm" style="max-width:140px" @bind="_selectedLaunch" disabled="@Busy">
+                        @foreach (var profile in _launchProfiles)
+                        {
+                            <option value="@profile.Name">@profile.Name</option>
+                        }
+                    </select>
+                }
+                <button class="btn btn-sm btn-run" disabled="@Busy" @onclick="RunAsync">
+                    Run @(_selectedLaunch ?? _launchProfiles.FirstOrDefault()?.Name ?? "")
+                </button>
+            }
+        }
+        <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.Restore(p))">Restore</button>
+        <button class="btn btn-sm btn-primary" disabled="@Busy" @onclick="() => Run(p => Ops.Build(p))">Build</button>
+        <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.Test(p))">Tests</button>
+        <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.Clean(p))">Clean</button>
+        <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.GitPull(p))">git pull</button>
+        <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.GitCommitPush(p))">commit+push</button>
+        @if (_profiles.Count > 0)
+        {
+            @if (_profiles.Count > 1)
+            {
+                <select class="btn btn-sm" style="max-width:160px" @bind="_selected" disabled="@Busy">
+                    @foreach (var profile in _profiles)
                     {
                         <option value="@profile.Name">@profile.Name</option>
                     }
                 </select>
             }
-            <button class="btn btn-sm btn-run" disabled="@Busy" @onclick="RunAsync">
-                Run @(_selectedLaunch ?? _launchProfiles.FirstOrDefault()?.Name ?? "")
+            <button class="btn btn-sm btn-ok" disabled="@Busy" @onclick="DeployAsync">
+                Deploy @(_selected ?? _profiles[0].Name)
             </button>
         }
-    }
-    <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.Restore(p))">Restore</button>
-    <button class="btn btn-sm btn-primary" disabled="@Busy" @onclick="() => Run(p => Ops.Build(p))">Build</button>
-    <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.Test(p))">Tests</button>
-    <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.Clean(p))">Clean</button>
-    <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.GitPull(p))">git pull</button>
-    <button class="btn btn-sm" disabled="@Busy" @onclick="() => Run(p => Ops.GitCommitPush(p))">commit+push</button>
-    @if (_profiles.Count > 0)
-    {
-        @if (_profiles.Count > 1)
+        @if (ShowOpen)
         {
-            <select class="btn btn-sm" style="max-width:160px" @bind="_selected" disabled="@Busy">
-                @foreach (var profile in _profiles)
-                {
-                    <option value="@profile.Name">@profile.Name</option>
-                }
-            </select>
+            <a class="btn btn-sm btn-ghost" href="@($"/projects/{Project.Id}")">Open</a>
         }
-        <button class="btn btn-sm btn-ok" disabled="@Busy" @onclick="DeployAsync">
-            Deploy @(_selected ?? _profiles[0].Name)
-        </button>
-    }
-    @if (ShowOpen)
-    {
-        <a class="btn btn-sm btn-ghost" href="@($"/projects/{Project.Id}")">Open</a>
-    }
-</div>
+    </div>
+}
 @if (!string.IsNullOrWhiteSpace(_error))
 {
     <div class="flash flash-err" style="margin-top:8px">@_error</div>

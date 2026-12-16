@@ -1,0 +1,47 @@
+<div class="field">
+    <label>Unity.exe (пусто: версия, в которой сохранён проект)</label>
+    <input @bind="Settings.UnityPath" placeholder="@UnityProjectReader.DefaultUnityPath(ProjectPath)" />
+</div>
+<div class="field">
+    <label>Метод тестовой сборки (учебная реклама)</label>
+    <input @bind="Settings.TestBuildMethod" placeholder="Game.EditorTools.Builder.BuildTesters" />
+</div>
+<div class="field">
+    <label>Готовый тестовый файл</label>
+    <input @bind="Settings.TestOutput" placeholder="Builds/Android/Game-test.aab" />
+</div>
+<div class="field">
+    <label>Метод сборки для магазина (настоящая реклама)</label>
+    <input @bind="Settings.StoreBuildMethod" placeholder="Game.EditorTools.Builder.BuildBundle" />
+</div>
+<div class="field">
+    <label>Готовый файл для магазина</label>
+    <input @bind="Settings.StoreOutput" placeholder="Builds/Android/Game.aab" />
+</div>
+<div class="field">
+    <label>Скрипт загрузки</label>
+    <input @bind="Settings.UploadScript" />
+</div>
+<div class="field">
+    <label>Путь к ключу загрузки (сам ключ панель не читает и не хранит)</label>
+    <input @bind="Settings.KeyPath" placeholder="C:\Users\...\.android-keys\game-play-upload.json" />
+</div>
+<div class="field">
+    <label>Страница рабочей версии в Play Console</label>
+    <input @bind="Settings.PlayConsoleUrl" placeholder="https://play.google.com/console/..." />
+</div>
+<div class="field">
+    <label>Файлы, которые вернуть как были, если сборку прервали (по одному в строке)</label>
+    <textarea value="@string.Join('\n', Settings.RestoreOnCancel)" @onchange="SetRestore"></textarea>
+</div>
+<label class="muted" style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+    <input type="checkbox" @bind="Settings.KeyMayRelease" /> Ключу дано право на публичный релиз (включай только после выдачи права в Play Console)
+</label>
+
+@code {
+    [Parameter, EditorRequired] public UnityGameSettings Settings { get; set; } = default!;
+    [Parameter, EditorRequired] public string ProjectPath { get; set; } = "";
+
+    private void SetRestore(ChangeEventArgs e) =>
+        Settings.RestoreOnCancel = [.. (e.Value?.ToString() ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+}

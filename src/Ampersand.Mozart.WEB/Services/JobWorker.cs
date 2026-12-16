@@ -4,7 +4,7 @@ using Ampersand.Mozart.WEB.Models;
 namespace Ampersand.Mozart.WEB.Services;
 
 /// <summary>
-/// Drains the job queue, honouring the configured parallelism limit.
+/// Drains the job queue, honouring the configured parallelism limit. Unity games are built strictly one at a time.
 /// </summary>
 public sealed class JobWorker(
     JobManager jobs,
@@ -13,11 +13,13 @@ public sealed class JobWorker(
     JobLogStore logs,
     MozartErrorLog errorLog,
     GitCommitService gitCommit,
+    UnityReleaseService unityRelease,
     ILogger<JobWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var slots = new SemaphoreSlim(Math.Max(1, jobs.Options.MaxParallelJobs));
+        using var unityGate = new SemaphoreSlim(1);
 
         try
         {
@@ -25,6 +27,13 @@ public sealed class JobWorker(
             {
                 if (job.Status == JobStatus.Canceled)
                 {
+                    continue;
+                }
+
+                if (job.Kind == JobKind.UnityRelease)
+                {
+                    // Waits aside: a queued Unity build must not hold a slot or stop other jobs.
+                    _ = ExecuteUnityJobAsync(job, unityGate, slots, stoppingToken);
                     continue;
                 }
 
@@ -48,6 +57,44 @@ public sealed class JobWorker(
         }
     }
 
+    private async Task ExecuteUnityJobAsync(Job job, SemaphoreSlim unityGate, SemaphoreSlim slots, CancellationToken stoppingToken)
+    {
+        try
+        {
+            if (unityGate.CurrentCount == 0)
+            {
+                job.Append(LogSeverity.System, "Ждём: сейчас идёт другая сборка Unity.");
+                jobs.NotifyChanged();
+            }
+
+            await unityGate.WaitAsync(stoppingToken);
+            try
+            {
+                await Task.Yield();
+                await slots.WaitAsync(stoppingToken);
+                try
+                {
+                    if (job.Status != JobStatus.Canceled)
+                    {
+                        await ExecuteJobAsync(job, stoppingToken);
+                    }
+                }
+                finally
+                {
+                    slots.Release();
+                }
+            }
+            finally
+            {
+                unityGate.Release();
+            }
+        }
+        catch (Exception) when (stoppingToken.IsCancellationRequested)
+        {
+            // Host is shutting down — expected.
+        }
+    }
+
     private async Task ExecuteJobAsync(Job job, CancellationToken stoppingToken)
     {
         using var cts = jobs.RegisterRunning(job, stoppingToken);
@@ -58,67 +105,37 @@ public sealed class JobWorker(
 
         var lastNotify = DateTimeOffset.UtcNow;
 
+        void OnLine(LogSeverity severity, string line)
+        {
+            job.Append(severity, line);
+            logs.Append(job, severity, line);
+            if (severity == LogSeverity.Error)
+            {
+                job.ErrorCount++;
+            }
+            else if (severity == LogSeverity.Warning)
+            {
+                job.WarningCount++;
+            }
+
+            CaptureSummary(job, line);
+
+            // Coalesce UI notifications so a chatty build does not flood the circuit.
+            if (DateTimeOffset.UtcNow - lastNotify > TimeSpan.FromMilliseconds(400))
+            {
+                lastNotify = DateTimeOffset.UtcNow;
+                jobs.NotifyChanged();
+            }
+        }
+
         try
         {
-            int exitCode;
-            if (job.Kind == JobKind.GitCommitPush)
+            var exitCode = job.Kind switch
             {
-                exitCode = await gitCommit.ExecuteAsync(
-                    job,
-                    runner,
-                    (severity, line) =>
-                    {
-                        job.Append(severity, line);
-                        logs.Append(job, severity, line);
-                        if (severity == LogSeverity.Error)
-                        {
-                            job.ErrorCount++;
-                        }
-                        else if (severity == LogSeverity.Warning)
-                        {
-                            job.WarningCount++;
-                        }
-
-                        CaptureSummary(job, line);
-
-                        if (DateTimeOffset.UtcNow - lastNotify > TimeSpan.FromMilliseconds(400))
-                        {
-                            lastNotify = DateTimeOffset.UtcNow;
-                            jobs.NotifyChanged();
-                        }
-                    },
-                    cts.Token);
-            }
-            else
-            {
-                exitCode = await runner.StreamAsync(
-                    job.FileName,
-                    job.Arguments,
-                    job.WorkingDirectory,
-                    (severity, line) =>
-                    {
-                        job.Append(severity, line);
-                        logs.Append(job, severity, line);
-                        if (severity == LogSeverity.Error)
-                        {
-                            job.ErrorCount++;
-                        }
-                        else if (severity == LogSeverity.Warning)
-                        {
-                            job.WarningCount++;
-                        }
-
-                        CaptureSummary(job, line);
-
-                        // Coalesce UI notifications so a chatty build does not flood the circuit.
-                        if (DateTimeOffset.UtcNow - lastNotify > TimeSpan.FromMilliseconds(400))
-                        {
-                            lastNotify = DateTimeOffset.UtcNow;
-                            jobs.NotifyChanged();
-                        }
-                    },
-                    cts.Token);
-            }
+                JobKind.GitCommitPush => await gitCommit.ExecuteAsync(job, runner, OnLine, cts.Token),
+                JobKind.UnityRelease => await unityRelease.ExecuteAsync(job, runner, OnLine, cts.Token),
+                _ => await runner.StreamAsync(job.FileName, job.Arguments, job.WorkingDirectory, OnLine, cts.Token),
+            };
 
             job.ExitCode = exitCode;
             job.Status = exitCode == 0 ? JobStatus.Succeeded : JobStatus.Failed;
@@ -138,6 +155,13 @@ public sealed class JobWorker(
                     logs.Append(job, LogSeverity.Error, job.Summary!);
                 }
             }
+        }
+        catch (OperationCanceledException) when (job.TimeLimit is not null && !job.CancelRequested && !stoppingToken.IsCancellationRequested)
+        {
+            job.Status = JobStatus.Failed;
+            job.Summary = $"Не уложились в {job.TimeLimit.Value.TotalMinutes:0} минут, задание остановлено.";
+            job.Append(LogSeverity.Error, job.Summary);
+            logs.Append(job, LogSeverity.Error, job.Summary);
         }
         catch (OperationCanceledException)
         {
@@ -161,6 +185,14 @@ public sealed class JobWorker(
             {
                 await RememberDeployResultAsync(job);
                 if (job.Status == JobStatus.Succeeded)
+                {
+                    OpenBrowser(job);
+                }
+            }
+            else if (job.Kind == JobKind.UnityRelease && job.Status != JobStatus.Canceled)
+            {
+                await RememberDeployResultAsync(job);
+                if (job.Status == JobStatus.Succeeded && job.LaunchUrl is not null)
                 {
                     OpenBrowser(job);
                 }
@@ -222,8 +254,11 @@ public sealed class JobWorker(
             return;
         }
 
+        // A fresh query makes the browser skip the cached page of a site that was just deployed.
         var separator = url.Contains('?', StringComparison.Ordinal) ? "&" : "?";
-        var opened = $"{url.TrimEnd('/')}{separator}t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+        var opened = job.Kind == JobKind.Publish
+            ? $"{url.TrimEnd('/')}{separator}t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}"
+            : url;
 
         try
         {
@@ -254,6 +289,12 @@ public sealed class JobWorker(
             }
 
             project.LastDeployError = job.Status == JobStatus.Succeeded ? null : job.Diagnose();
+            if (job.Status == JobStatus.Succeeded && job.Unity is { Target: not UnityReleaseTarget.Check })
+            {
+                project.LastDeployUtc = DateTimeOffset.UtcNow;
+                project.LastVersion = UnityProjectReader.ReadVersion(project.ProjectPath);
+            }
+
             await store.SaveAsync(project);
         }
         catch (Exception ex)

@@ -11,6 +11,10 @@
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.11" />
   </ItemGroup>
+  <!-- Google Play scripts run from the output folder, so a published panel has them too. -->
+  <ItemGroup>
+    <None Include="PlayStore\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- Ampersand.General: dll + its packages, pushed into lib/ by every build of General. -->
   <Import Project="..\..\lib\Ampersand.General.props" />
 </Project>

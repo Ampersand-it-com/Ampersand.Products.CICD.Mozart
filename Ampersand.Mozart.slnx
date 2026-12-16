@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Ampersand.Mozart.WEB/Ampersand.Mozart.WEB.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ampersand.Mozart.Tests/Ampersand.Mozart.Tests.csproj" />
+  </Folder>
 </Solution>

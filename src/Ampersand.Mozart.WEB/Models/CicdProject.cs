@@ -9,7 +9,12 @@ public sealed class CicdProject
 
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Absolute path to .sln, .slnx or .csproj.</summary>
+    public ProjectType Type { get; set; } = ProjectType.Dotnet;
+
+    /// <summary>Set for <see cref="ProjectType.UnityGame"/>.</summary>
+    public UnityGameSettings? Unity { get; set; }
+
+    /// <summary>Absolute path to .sln, .slnx or .csproj; for a Unity game, its project folder.</summary>
     public string ProjectPath { get; set; } = string.Empty;
 
     /// <summary>Optional separate test project/solution path. Falls back to <see cref="ProjectPath"/>.</summary>
@@ -74,6 +79,8 @@ public sealed class CicdProject
     {
         Id = Id,
         Name = Name,
+        Type = Type,
+        Unity = Unity?.Clone(),
         ProjectPath = ProjectPath,
         TestPath = TestPath,
         Configuration = Configuration,

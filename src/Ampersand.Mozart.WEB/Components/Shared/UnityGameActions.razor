@@ -1,0 +1,65 @@
+@inject ProjectOperationsService Ops
+@inject NavigationManager Nav
+
+<div class="actions">
+    @if (_confirming)
+    {
+        <div class="flash flash-warn" style="margin:0;white-space:normal;max-width:460px">
+            <strong>Выпустить @Project.DisplayName в магазин?</strong>
+            <div style="margin:4px 0 10px">
+                @if (Project.Unity?.KeyMayRelease == true)
+                {
+                    <text>Игра соберётся с настоящей рекламой и уйдёт всем игрокам. Отозвать релиз отсюда нельзя.</text>
+                }
+                else
+                {
+                    <text>Игра соберётся с настоящей рекламой и попадёт в библиотеку Google Play. Игроки её ещё не увидят: откроется Play Console, и выпуск ты подтвердишь там.</text>
+                }
+            </div>
+            <div class="actions">
+                <button class="btn btn-sm btn-ok" disabled="@Busy" @onclick="() => Start(UnityReleaseTarget.Store)">Да, в магазин</button>
+                <button class="btn btn-sm" @onclick="() => _confirming = false">Отмена</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <button class="btn btn-sm btn-primary" disabled="@Busy" title="Сборка с учебной рекламой, сразу внутренним тестировщикам"
+                @onclick="() => Start(UnityReleaseTarget.Testers)">В тест</button>
+        <button class="btn btn-sm btn-ok" disabled="@Busy" title="Сборка с настоящей рекламой для Google Play"
+                @onclick="() => _confirming = true">В магазин</button>
+        <button class="btn btn-sm" disabled="@Busy" title="Тестовая сборка, Google Play проверяет файл и ничего не сохраняет"
+                @onclick="() => Start(UnityReleaseTarget.Check)">Проверить без отправки</button>
+    }
+</div>
+@if (!string.IsNullOrWhiteSpace(_error))
+{
+    <div class="flash flash-err" style="margin-top:8px;white-space:normal;max-width:460px">@_error</div>
+}
+
+@code {
+    [Parameter, EditorRequired] public CicdProject Project { get; set; } = default!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool NavigateToJob { get; set; }
+
+    private bool _confirming;
+    private string? _error;
+
+    private void Start(UnityReleaseTarget target)
+    {
+        _confirming = false;
+        _error = null;
+        try
+        {
+            var job = Ops.ReleaseUnityGame(Project, target);
+            if (NavigateToJob)
+            {
+                Nav.NavigateTo($"/jobs/{job.Id}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

@@ -101,13 +101,18 @@ public sealed class JobManager(IOptions<MozartOptions> options, ILogger<JobManag
 
     public bool Cancel(string jobId)
     {
+        var job = GetJob(jobId);
         if (_running.TryGetValue(jobId, out var cts))
         {
+            if (job is not null)
+            {
+                job.CancelRequested = true;
+            }
+
             cts.Cancel();
             return true;
         }
 
-        var job = GetJob(jobId);
         if (job is { Status: JobStatus.Queued })
         {
             job.Status = JobStatus.Canceled;
@@ -135,7 +140,7 @@ public sealed class JobManager(IOptions<MozartOptions> options, ILogger<JobManag
         var cts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         if (job.Kind != JobKind.Run)
         {
-            cts.CancelAfter(TimeSpan.FromMinutes(Math.Max(1, _options.JobTimeoutMinutes)));
+            cts.CancelAfter(job.TimeLimit ?? TimeSpan.FromMinutes(Math.Max(1, _options.JobTimeoutMinutes)));
         }
         else if (_options.RunTimeoutMinutes > 0)
         {

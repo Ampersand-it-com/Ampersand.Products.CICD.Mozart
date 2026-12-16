@@ -13,6 +13,7 @@ public enum JobKind
     GitCommitPush,
     Custom,
     Run,
+    UnityRelease,
 }
 
 public enum JobStatus
@@ -86,7 +87,19 @@ public sealed class Job
     public string[] RequiredLogHints { get; init; } = [];
 
     /// <summary>Opened in the default browser after a successful deploy.</summary>
-    public string? LaunchUrl { get; init; }
+    public string? LaunchUrl { get; set; }
+
+    /// <summary>What is left for the owner to do by hand after a successful job.</summary>
+    public string? NextStep { get; set; }
+
+    /// <summary>Build and upload of a Unity game, for <see cref="JobKind.UnityRelease"/>.</summary>
+    public UnityReleasePlan? Unity { get; init; }
+
+    /// <summary>Own time limit instead of the common one.</summary>
+    public TimeSpan? TimeLimit { get; init; }
+
+    /// <summary>Canceled by the user, not by the time limit.</summary>
+    public bool CancelRequested { get; set; }
 
     public TimeSpan? Duration => StartedUtc is null
         ? null

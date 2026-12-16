@@ -16,6 +16,9 @@ else
     var reason = _job?.Diagnose() ?? _record?.Reason;
     var projectId = _job?.ProjectId ?? _record!.ProjectId;
     var projectName = _job?.ProjectName ?? _record!.ProjectName;
+    var nextStep = _job is not null ? _job.NextStep : _record!.NextStep;
+    var launchUrl = _job is not null ? _job.LaunchUrl : _record!.LaunchUrl;
+    var summary = _job is not null ? _job.Summary : _record!.Summary;
     var filePath = _job?.LogFilePath ?? _record?.LogFile;
 
     <div class="page-head">
@@ -42,6 +45,21 @@ else
     {
         <div class="flash flash-err" style="margin-bottom:16px;font-size:15px">
             <strong>Reason:</strong> @(reason ?? "see log below")
+        </div>
+    }
+
+    @if (status == JobStatus.Succeeded && !string.IsNullOrWhiteSpace(summary))
+    {
+        <div class="flash flash-ok" style="font-size:15px">@summary</div>
+    }
+    @if (status == JobStatus.Succeeded && !string.IsNullOrWhiteSpace(nextStep))
+    {
+        <div class="flash flash-warn" style="margin-bottom:16px;font-size:15px">
+            <div>@nextStep</div>
+            @if (!string.IsNullOrWhiteSpace(launchUrl))
+            {
+                <a class="btn btn-sm" href="@launchUrl" target="_blank" style="margin-top:10px">Открыть Play Console</a>
+            }
         </div>
     }
 

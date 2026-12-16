@@ -334,6 +334,7 @@ main {
 .flash { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
 .flash-ok { background: #163624; color: #b6f5d2; }
 .flash-err { background: #3a181b; color: #ffd0d3; }
+.flash-warn { background: #3a3014; color: #fff3c8; }
 
 #blazor-error-ui {
     background: #3a181b;

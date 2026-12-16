@@ -23,9 +23,22 @@ public sealed class ProcessRunner(ILogger<ProcessRunner> logger)
         string arguments,
         string workingDirectory,
         Action<LogSeverity, string> onLine,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string?>? environment = null)
     {
         var startInfo = CreateStartInfo(fileName, arguments, workingDirectory);
+        foreach (var (name, value) in environment ?? new Dictionary<string, string?>())
+        {
+            if (value is null)
+            {
+                startInfo.Environment.Remove(name);
+            }
+            else
+            {
+                startInfo.Environment[name] = value;
+            }
+        }
+
         using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
 
         var stdoutDone = new TaskCompletionSource();
@@ -154,6 +167,9 @@ public sealed class ProcessRunner(ILogger<ProcessRunner> logger)
         info.Environment["TERM"] = "dumb";
         info.Environment["NO_COLOR"] = "1";
         info.Environment["MSBUILDTERMINALLOGGER"] = "off";
+        // Python scripts: every line at once and in the encoding this class reads.
+        info.Environment["PYTHONUTF8"] = "1";
+        info.Environment["PYTHONUNBUFFERED"] = "1";
         return info;
     }
 

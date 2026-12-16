@@ -26,6 +26,7 @@ builder.Services.AddSingleton<NativeFilePicker>();
 builder.Services.AddSingleton<VersionBumpService>();
 builder.Services.AddSingleton<JobLogStore>();
 builder.Services.AddSingleton<PublishCredentialService>();
+builder.Services.AddSingleton<UnityReleaseService>();
 builder.Services.AddSingleton<ProjectOperationsService>();
 
 builder.Services.AddHostedService<JobWorker>();

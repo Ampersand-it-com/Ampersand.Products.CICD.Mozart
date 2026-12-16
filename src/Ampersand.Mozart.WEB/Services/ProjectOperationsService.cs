@@ -15,6 +15,7 @@ public sealed class ProjectOperationsService(
     LaunchSettingsService launchSettings,
     MozartErrorLog errorLog,
     GitService git,
+    UnityReleaseService unityRelease,
     IOptions<MozartOptions> options)
 {
     private const string PasswordMask = "***";
@@ -107,6 +108,37 @@ public sealed class ProjectOperationsService(
         }
 
         return new DeployAllResult(jobs, skipped);
+    }
+
+    /// <summary>
+    /// Builds a Unity game and hands it to Google Play: one job, so the log, the cancel button and the reason are one.
+    /// </summary>
+    public Job ReleaseUnityGame(CicdProject project, UnityReleaseTarget target)
+    {
+        if (jobs.GetActiveJobs().Any(j => j.ProjectId == project.Id && j.Kind == JobKind.UnityRelease))
+        {
+            throw new InvalidOperationException("Эта игра уже собирается. Дождись конца или отмени задание.");
+        }
+
+        var plan = unityRelease.Plan(project, target);
+        return jobs.Enqueue(new Job
+        {
+            ProjectId = project.Id,
+            ProjectName = project.DisplayName,
+            Kind = JobKind.UnityRelease,
+            Title = target switch
+            {
+                UnityReleaseTarget.Testers => "В тест: сборка и внутренние тестировщики",
+                UnityReleaseTarget.Store => "В магазин: сборка и Google Play",
+                _ => "Проверка: сборка без отправки",
+            },
+            FileName = plan.UnityExe,
+            Arguments = plan.BuildArguments,
+            DisplayArguments = plan.BuildArguments,
+            WorkingDirectory = plan.ProjectFolder,
+            Unity = plan,
+            TimeLimit = TimeSpan.FromMinutes(Math.Max(1, _options.UnityTimeoutMinutes)),
+        });
     }
 
     public Job Custom(CicdProject project, string arguments) =>
@@ -262,6 +294,12 @@ public sealed class ProjectOperationsService(
                      .OrderBy(p => DeployAllPriority(p.DisplayName))
                      .ThenBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase))
         {
+            if (project.Type == ProjectType.UnityGame)
+            {
+                skipped.Add($"{project.DisplayName}: игра, выпускается только своей кнопкой");
+                continue;
+            }
+
             var profile = publishProfiles.ResolveDeployProfile(project);
             if (profile is null)
             {

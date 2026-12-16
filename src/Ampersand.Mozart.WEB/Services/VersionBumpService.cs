@@ -77,6 +77,11 @@ public sealed class VersionBumpService
 
     public string? ReadVersion(CicdProject project, IReadOnlyList<PublishProfileInfo> profiles)
     {
+        if (project.Type == ProjectType.UnityGame)
+        {
+            return UnityProjectReader.ReadVersion(project.ProjectPath);
+        }
+
         var owner = ResolveOwner(project, profiles);
         return owner is null ? null : ReadVersion(owner);
     }

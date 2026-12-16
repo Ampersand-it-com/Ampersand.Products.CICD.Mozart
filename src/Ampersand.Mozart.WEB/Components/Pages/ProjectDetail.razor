@@ -25,13 +25,19 @@ else if (_project is not null)
         </div>
         <div class="actions">
             <button class="btn" @onclick="RefreshAsync">Refresh</button>
-            <button class="btn" @onclick="ProbeAsync" disabled="@_probing">Ping / health</button>
+            @if (!IsGame)
+            {
+                <button class="btn" @onclick="ProbeAsync" disabled="@_probing">Ping / health</button>
+            }
             <button class="btn btn-danger" @onclick="RemoveAsync">Remove from panel</button>
         </div>
     </div>
 
     <div class="project-meta" style="margin-bottom:18px">
-        <HealthBadge Result="_health" />
+        @if (!IsGame)
+        {
+            <HealthBadge Result="_health" />
+        }
         @if (_git?.IsRepository == true)
         {
             <span class="badge">@_git.Branch</span>
@@ -43,7 +49,7 @@ else if (_project is not null)
                 <span class="badge badge-warn">↑@_git.Ahead ↓@_git.Behind</span>
             }
         }
-        @if (_info is not null)
+        @if (_info is not null && !IsGame)
         {
             <span class="badge badge-muted">@_info.TargetFramework</span>
             @if (_info.IsWebProject) { <span class="badge">web</span> }
@@ -79,12 +85,19 @@ else if (_project is not null)
 
     <div class="tabs" style="margin-top:22px">
         <button class="tab @(_tab=="info"?"active":"")" @onclick='() => _tab="info"'>Info</button>
-        <button class="tab @(_tab=="profiles"?"active":"")" @onclick='() => _tab="profiles"'>Publish profiles</button>
+        @if (!IsGame)
+        {
+            <button class="tab @(_tab=="profiles"?"active":"")" @onclick='() => _tab="profiles"'>Publish profiles</button>
+        }
         <button class="tab @(_tab=="jobs"?"active":"")" @onclick='() => _tab="jobs"'>Jobs</button>
         <button class="tab @(_tab=="settings"?"active":"")" @onclick='() => _tab="settings"'>Settings</button>
     </div>
 
-    @if (_tab == "info")
+    @if (_tab == "info" && IsGame)
+    {
+        <UnityGameInfo Project="_project" />
+    }
+    else if (_tab == "info")
     {
         <div class="grid grid-2">
             <div class="card">
@@ -339,45 +352,52 @@ else if (_project is not null)
                 <input @bind="_project.Name" />
             </div>
             <div class="field">
-                <label>Project / solution path</label>
+                <label>@(IsGame ? "Папка проекта Unity" : "Project / solution path")</label>
                 <input @bind="_project.ProjectPath" />
             </div>
-            <div class="field">
-                <label>Test path (optional, defaults to project path)</label>
-                <input @bind="_project.TestPath" />
-            </div>
-            <div class="field">
-                <label>Configuration</label>
-                <input @bind="_project.Configuration" />
-            </div>
-            <div class="field">
-                <label>Default publish profile</label>
-                <input @bind="_project.DefaultPublishProfile" />
-            </div>
-            <div class="field">
-                <label>Run project path (optional csproj when entry is a solution)</label>
-                <input @bind="_project.RunProjectPath" placeholder="C:\path\MyApp.WEB\MyApp.csproj" />
-            </div>
-            <div class="field">
-                <label>Default launch profile (dotnet run, from launchSettings.json)</label>
-                <input @bind="_project.DefaultLaunchProfile" placeholder="http" />
-            </div>
-            <div class="field">
-                <label>Web Deploy password (if VS EncryptedPassword is not used)</label>
-                <input type="password" @bind="_settingsPassword" autocomplete="off" />
-            </div>
-            <div class="field">
-                <label>Health URL</label>
-                <input @bind="_project.HealthUrl" placeholder="https://localhost:5001/health" />
-            </div>
-            <div class="field">
-                <label>Ping host (optional, taken from Health URL)</label>
-                <input @bind="_project.PingHost" />
-            </div>
-            <div class="field">
-                <label>Extra dotnet arguments</label>
-                <input @bind="_project.ExtraArguments" placeholder="--verbosity minimal" />
-            </div>
+            @if (IsGame)
+            {
+                <UnityGameSettingsForm Settings="_project.Unity!" ProjectPath="@_project.ProjectPath" />
+            }
+            else
+            {
+                <div class="field">
+                    <label>Test path (optional, defaults to project path)</label>
+                    <input @bind="_project.TestPath" />
+                </div>
+                <div class="field">
+                    <label>Configuration</label>
+                    <input @bind="_project.Configuration" />
+                </div>
+                <div class="field">
+                    <label>Default publish profile</label>
+                    <input @bind="_project.DefaultPublishProfile" />
+                </div>
+                <div class="field">
+                    <label>Run project path (optional csproj when entry is a solution)</label>
+                    <input @bind="_project.RunProjectPath" placeholder="C:\path\MyApp.WEB\MyApp.csproj" />
+                </div>
+                <div class="field">
+                    <label>Default launch profile (dotnet run, from launchSettings.json)</label>
+                    <input @bind="_project.DefaultLaunchProfile" placeholder="http" />
+                </div>
+                <div class="field">
+                    <label>Web Deploy password (if VS EncryptedPassword is not used)</label>
+                    <input type="password" @bind="_settingsPassword" autocomplete="off" />
+                </div>
+                <div class="field">
+                    <label>Health URL</label>
+                    <input @bind="_project.HealthUrl" placeholder="https://localhost:5001/health" />
+                </div>
+                <div class="field">
+                    <label>Ping host (optional, taken from Health URL)</label>
+                    <input @bind="_project.PingHost" />
+                </div>
+                <div class="field">
+                    <label>Extra dotnet arguments</label>
+                    <input @bind="_project.ExtraArguments" placeholder="--verbosity minimal" />
+                </div>
+            }
             <div class="field">
                 <label>Notes</label>
                 <textarea @bind="_project.Notes"></textarea>
@@ -398,6 +418,7 @@ else if (_project is not null)
     [Parameter] public string Id { get; set; } = "";
 
     private CicdProject? _project;
+    private bool IsGame => _project?.Type == ProjectType.UnityGame;
     private bool _missing;
     private string _tab = "info";
     private ProjectInfo? _info;

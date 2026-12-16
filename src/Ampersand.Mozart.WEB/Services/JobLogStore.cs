@@ -17,6 +17,8 @@ public sealed class JobRecord
     public int? ExitCode { get; set; }
     public string? Reason { get; set; }
     public string? Summary { get; set; }
+    public string? NextStep { get; set; }
+    public string? LaunchUrl { get; set; }
     public string Command { get; set; } = "";
     public string WorkingDirectory { get; set; } = "";
     public string LogFile { get; set; } = "";
@@ -220,6 +222,8 @@ public sealed class JobLogStore
         ExitCode = job.ExitCode,
         Reason = job.Diagnose(),
         Summary = job.Summary,
+        NextStep = job.NextStep,
+        LaunchUrl = job.LaunchUrl,
         Command = $"{job.FileName} {job.DisplayArguments}",
         WorkingDirectory = job.WorkingDirectory,
         LogFile = file,

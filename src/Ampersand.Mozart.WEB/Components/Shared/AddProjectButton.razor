@@ -5,6 +5,7 @@
 @inject IOptions<MozartOptions> Options
 
 <button class="@Css" disabled="@_busy" @onclick="PickAndAddAsync">@Label</button>
+<button class="btn" disabled="@_busy" @onclick="PickGameAsync">Добавить игру Unity</button>
 @if (!string.IsNullOrWhiteSpace(_error))
 {
     <div class="flash flash-err" style="margin-top:8px">@_error</div>
@@ -17,6 +18,37 @@
 
     private bool _busy;
     private string? _error;
+
+    private async Task PickGameAsync()
+    {
+        _error = null;
+        _busy = true;
+        try
+        {
+            var folder = await Picker.PickFolderAsync("Папка проекта Unity");
+            if (folder is null)
+            {
+                return;
+            }
+
+            var game = UnityProjectReader.Detect(folder);
+            if (await Store.AddRangeAsync([game]) == 0)
+            {
+                _error = "Эта игра уже есть в панели.";
+                return;
+            }
+
+            Nav.NavigateTo($"/projects/{game.Id}");
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private async Task PickAndAddAsync()
     {

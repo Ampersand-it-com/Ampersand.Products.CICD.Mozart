@@ -24,6 +24,12 @@ public sealed class MozartOptions
     /// <summary>Optional cap for dotnet run jobs. Zero = no timeout.</summary>
     public int RunTimeoutMinutes { get; set; } = 0;
 
+    /// <summary>Hard timeout for the build and upload of a Unity game. The first import of a project is slow.</summary>
+    public int UnityTimeoutMinutes { get; set; } = 90;
+
+    /// <summary>Python with google-auth and requests, made by PlayStore/setup-python.ps1.</summary>
+    public string PlayPythonPath { get; set; } = @"%USERPROFILE%\.mozart\play-python\Scripts\python.exe";
+
     public int HealthTimeoutSeconds { get; set; } = 10;
 
     /// <summary>Background health polling interval. Zero disables polling.</summary>
