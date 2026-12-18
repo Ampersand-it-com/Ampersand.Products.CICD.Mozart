@@ -86,7 +86,8 @@ function Invoke-MozartPublish {
 
     Push-Location $WorkDir
     try {
-        & dotnet @dotnetArgs
+        # Out-Host: the build output goes to the console/log, not into this function's return value (it used to swallow the errors).
+        & dotnet @dotnetArgs | Out-Host
         if ($LASTEXITCODE -ne 0) {
             Write-Host "FAIL $Name - exit code $LASTEXITCODE" -ForegroundColor Red
             return $false
@@ -104,17 +105,22 @@ $oneRing = Join-Path $root 'Ampersand.OneRing'
 $products = Join-Path $root 'Ampersand Products'
 
 # Order: Storage → Identity → OAuth clients
+# TerraRPG is never deployed from here: there is no site to put it on (owner, 2026-12-12).
 $deploys = @(
     @{ Name = 'Storage'; Csproj = Join-Path $oneRing 'Ampersand.Storage\Ampersand.Storage.csproj'; Profile = 'storage.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
     @{ Name = 'Identity'; Csproj = Join-Path $oneRing 'Ampersand.Identity.WEB\Ampersand.Identity.WEB.csproj'; Profile = 'auth.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
+    @{ Name = 'Synapse'; Csproj = Join-Path $oneRing 'Ampersand.Synapse.WEB\Ampersand.Synapse.WEB.csproj'; Profile = 'crm.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
     @{ Name = 'FamilyJourney'; Csproj = Join-Path $oneRing 'Ampersand.FamilyJourney\Ampersand.FamilyJourney.csproj'; Profile = 'familyjourney.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
     @{ Name = 'DiscordBot'; Csproj = Join-Path $oneRing 'Ampersand.DiscordBot\Ampersand.DiscordBot.csproj'; Profile = 'discord.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
-    @{ Name = 'AI'; Csproj = Join-Path $oneRing 'Ampersand.AI.WEB\Ampersand.AI.WEB.csproj'; Profile = 'ai.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
     @{ Name = 'BotManager'; Csproj = Join-Path $products 'Ampersand.Products.BotManager\Ampersand.BotManager.csproj'; Profile = 'tw.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.BotManager' },
     @{ Name = 'EmailService'; Csproj = Join-Path $products 'Ampersand.Products.EmailService\OneRing.Ampersand.EmailService.csproj'; Profile = 'email.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.EmailService' },
+    @{ Name = 'Webmail'; Csproj = Join-Path $products 'Ampersand.Products.Webmail\Ampersand.Webmail.Web\Ampersand.Webmail.Web.csproj'; Profile = 'webmail.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.Webmail' },
     @{ Name = 'Pegasus'; Csproj = Join-Path $products 'Ampersand.Products.Planner.Pegasus\src\Ampersand.Pegasus.WEB\Ampersand.Pegasus.WEB.csproj'; Profile = 'pegasus.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.Planner.Pegasus' },
-    @{ Name = 'TerraRPG'; Csproj = Join-Path $oneRing 'Ampersand.TerraRPG.WEB\Ampersand.TerraRPG.csproj'; Profile = 'terra.ampersand-it.com - Web Deploy'; WorkDir = $oneRing },
     @{ Name = 'DocumentationWizard'; Csproj = Join-Path $products 'Ampersand.Products.Documentation.Wizard\Ampersand.Products.Documentation.Wizard.csproj'; Profile = 'documentation.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.Documentation.Wizard' },
+    @{ Name = 'CDN'; Csproj = Join-Path $products 'Ampersand.Products.CDN\src\Ampersand.CDN.WEB\Ampersand.CDN.WEB.csproj'; Profile = 'cdn.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.CDN' },
+    @{ Name = 'WhoAmI'; Csproj = Join-Path $products 'Ampersand.Products.Game.WhoAmI\src\Ampersand.WhoAmI.WEB\Ampersand.WhoAmI.WEB.csproj'; Profile = 'whoami.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.Game.WhoAmI' },
+    @{ Name = 'RemoteConfig'; Csproj = Join-Path $products 'Ampersand.Products.RemoteConfig\Ampersand.RemoteConfig.csproj'; Profile = 'remote.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.RemoteConfig' },
+    @{ Name = 'Monitor'; Csproj = Join-Path $products 'Ampersand.Products.Monitoring\src\Ampersand.Monitor.WEB\Ampersand.Monitor.WEB.csproj'; Profile = 'monitor.ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.Monitoring' },
     @{ Name = 'AmpersandIT'; Csproj = Join-Path $products 'Ampersand.Products.IT\Ampersand.IT.Mvc.csproj'; Profile = 'ampersand-it.com - Web Deploy'; WorkDir = Join-Path $products 'Ampersand.Products.IT' }
 )
 

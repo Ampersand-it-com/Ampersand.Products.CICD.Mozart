@@ -72,7 +72,7 @@ public sealed class ProcessRunner(ILogger<ProcessRunner> logger)
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to start {File} {Args}", fileName, arguments);
+            logger.LogError(ex, "Failed to start {File}", fileName);
             onLine(LogSeverity.Error, $"Failed to start process: {ex.Message}");
             return -1;
         }

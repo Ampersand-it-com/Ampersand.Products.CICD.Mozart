@@ -107,6 +107,8 @@ public sealed class JobWorker(
 
         void OnLine(LogSeverity severity, string line)
         {
+            if (!string.IsNullOrEmpty(job.PublishPassword))
+                line = line.Replace(job.PublishPassword, Job.PasswordMask, StringComparison.Ordinal);
             job.Append(severity, line);
             logs.Append(job, severity, line);
             if (severity == LogSeverity.Error)

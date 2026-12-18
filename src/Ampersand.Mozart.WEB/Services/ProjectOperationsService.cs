@@ -18,8 +18,6 @@ public sealed class ProjectOperationsService(
     UnityReleaseService unityRelease,
     IOptions<MozartOptions> options)
 {
-    private const string PasswordMask = "***";
-
     private readonly MozartOptions _options = options.Value;
 
     public Job Restore(CicdProject project) =>
@@ -223,10 +221,12 @@ public sealed class ProjectOperationsService(
 
         // SDK web projects: `msbuild -p:DeployOnBuild=true` often only builds.
         // `dotnet publish` + full pubxml path actually runs Web Deploy / folder publish.
+        var verbosity = profile.Method == PublishMethod.MsDeploy ? "m" : "n";
         var arguments =
-            $"publish {target} -c {configuration} -v n --nologo " +
+            $"publish {target} -c {configuration} -v {verbosity} --nologo " +
             $"-p:PublishProfile={profileArg} -p:PublishProfileFullPath={profilePath}";
         var displayArguments = arguments;
+        string? password = null;
 
         if (profile.Method == PublishMethod.MsDeploy)
         {
@@ -239,7 +239,7 @@ public sealed class ProjectOperationsService(
                 displayArguments += $" -p:UserName={Quote(profile.UserName)}";
             }
 
-            var password = credentials.ResolvePassword(project, profile);
+            password = credentials.ResolvePassword(project, profile);
             if (string.IsNullOrEmpty(password))
             {
                 throw new InvalidOperationException(
@@ -247,7 +247,7 @@ public sealed class ProjectOperationsService(
             }
 
             arguments += $" -p:Password={Quote(password)}";
-            displayArguments += $" -p:Password={PasswordMask}";
+            displayArguments += $" -p:Password={Job.PasswordMask}";
         }
 
         arguments += Extra(project);
@@ -260,6 +260,7 @@ public sealed class ProjectOperationsService(
             ProjectName = project.DisplayName,
             Kind = JobKind.Publish,
             Title = $"Deploy → {profile.Name} ({profile.MethodLabel}){versionLabel}",
+            PublishPassword = password,
             FileName = _options.DotnetPath,
             Arguments = arguments,
             DisplayArguments = displayArguments,
@@ -341,7 +342,6 @@ public sealed class ProjectOperationsService(
         "Ampersand.Identity",
         "Ampersand.FamilyJourney",
         "Ampersand.DiscordBot",
-        "Ampersand.AI",
         "Ampersand.BotManager",
         "OneRing.Ampersand.EmailService",
         "Ampersand.Pegasus",

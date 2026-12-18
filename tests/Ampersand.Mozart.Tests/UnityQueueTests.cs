@@ -12,7 +12,7 @@ namespace Ampersand.Mozart.Tests;
 /// <summary>The buttons, the real queue and the real worker.</summary>
 public class UnityQueueTests
 {
-    private sealed class Panel : IHostEnvironment, IAsyncDisposable
+    internal sealed class Panel : IHostEnvironment, IAsyncDisposable
     {
         private readonly ServiceProvider _services;
         private readonly JobWorker _worker;

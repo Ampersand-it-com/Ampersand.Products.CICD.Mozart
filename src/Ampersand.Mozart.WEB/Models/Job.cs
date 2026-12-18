@@ -61,6 +61,10 @@ public sealed class Job
     /// <summary>Arguments with secrets masked, safe to render in the UI.</summary>
     public string DisplayArguments { get; init; } = string.Empty;
 
+    // MSBuild can echo the Web Deploy command even when the panel masks DisplayArguments.
+    internal const string PasswordMask = "***";
+    internal string? PublishPassword { get; init; }
+
     public JobStatus Status { get; set; } = JobStatus.Queued;
 
     public DateTimeOffset CreatedUtc { get; } = DateTimeOffset.UtcNow;

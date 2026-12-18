@@ -8,3 +8,7 @@ obj/
 src/Ampersand.Mozart.WEB/data/projects.json
 src/Ampersand.Mozart.WEB/data/projects.json.tmp
 src/Ampersand.Mozart.WEB/data/jobs/
+
+# Runtime and deployment logs stay on the operator machine.
+/src/Ampersand.Mozart.WEB/data/logs/
+/scripts/*.log
